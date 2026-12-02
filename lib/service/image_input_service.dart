@@ -19,11 +19,8 @@ class ImageInputService {
   ImageInputService({
     image_picker.ImagePicker? imagePicker,
     Future<void> Function()? openSettings,
-    bool? deleteTemporaryCopies,
   }) : _imagePicker = imagePicker ?? image_picker.ImagePicker(),
-       _openSettings = openSettings ?? AppSettings.openAppSettings,
-       _deleteTemporaryCopies =
-           deleteTemporaryCopies ?? (Platform.isAndroid || Platform.isIOS);
+       _openSettings = openSettings ?? AppSettings.openAppSettings;
 
   static const _permissionErrorCodes = {
     'camera_access_denied',
@@ -35,20 +32,16 @@ class ImageInputService {
   final image_picker.ImagePicker _imagePicker;
   final Future<void> Function() _openSettings;
 
-  // On Android and iOS the picker hands over a copy inside the app's cache,
-  // never the file in the user's gallery. Elsewhere the path may be the
-  // original, so nothing is deleted there.
-  final bool _deleteTemporaryCopies;
-
   /// Opens this app's page in the OS settings, where a denied permission can
   /// be granted again. Once access is denied the OS stops asking, so this is
   /// the only way back.
   Future<void> openPermissionSettings() => _openSettings();
 
   /// Removes the picker's temporary copy once the photo is no longer shown,
-  /// so the app keeps no image after the analysis is over.
+  /// so the app keeps no image after the analysis is over. On Android and iOS
+  /// the picker always hands over a copy in the app's cache, never the
+  /// original in the user's gallery.
   Future<void> discard(ImageInput input) async {
-    if (!_deleteTemporaryCopies) return;
     final file = File(input.path);
     try {
       if (await file.exists()) await file.delete();

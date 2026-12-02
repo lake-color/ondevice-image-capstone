@@ -47,9 +47,12 @@ class AnalysisResult {
   }
 
   String get shareText {
-    final confidenceText = confidence == null
-        ? ''
-        : '\n신뢰도: ${(confidence! * 100).toStringAsFixed(1)}%';
-    return '$title\n$content$confidenceText\n분석 시간: ${duration.inMilliseconds}ms';
+    final confidence = this.confidence;
+    return [
+      title,
+      content,
+      if (confidence != null) '신뢰도: ${(confidence * 100).toStringAsFixed(1)}%',
+      '분석 시간: ${duration.inMilliseconds}ms',
+    ].join('\n');
   }
 }

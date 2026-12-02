@@ -26,10 +26,7 @@ void main() {
     final copy = File('${directory.path}/scaled_photo.jpg');
     await copy.writeAsBytes([1, 2, 3]);
     final input = ImageInput(name: 'scaled_photo.jpg', path: copy.path);
-    final service = ImageInputService(
-      imagePicker: FakePicker(),
-      deleteTemporaryCopies: true,
-    );
+    final service = ImageInputService(imagePicker: FakePicker());
 
     await service.discard(input);
     expect(await copy.exists(), isFalse);
@@ -52,10 +49,7 @@ void main() {
       final cameraScaled = create('scaled_shot.jpg');
       final cameraFirst = create('shot.jpg');
       final unrelated = create('folder-b/50.png');
-      final service = ImageInputService(
-        imagePicker: FakePicker(),
-        deleteTemporaryCopies: true,
-      );
+      final service = ImageInputService(imagePicker: FakePicker());
 
       await service.discard(
         ImageInput(name: 'scaled_49.png', path: galleryScaled.path),
@@ -73,20 +67,6 @@ void main() {
       expect(unrelated.existsSync(), isTrue);
     },
   );
-
-  test('nothing is deleted where the path may be the original file', () async {
-    final directory = await Directory.systemTemp.createTemp('picker_original');
-    addTearDown(() => directory.delete(recursive: true));
-    final original = File('${directory.path}/photo.jpg');
-    await original.writeAsBytes([1, 2, 3]);
-    final service = ImageInputService(
-      imagePicker: FakePicker(),
-      deleteTemporaryCopies: false,
-    );
-
-    await service.discard(ImageInput(name: 'photo.jpg', path: original.path));
-    expect(await original.exists(), isTrue);
-  });
 
   test('camera and gallery map to the matching picker source', () async {
     final picker = FakePicker();

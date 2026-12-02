@@ -65,42 +65,63 @@ class _LoadingPageState extends State<LoadingPage> {
             constraints: const BoxConstraints(maxWidth: 430),
             child: Padding(
               padding: const EdgeInsets.all(22),
-              child: _error == null
-                  ? _LoadingContent(onCancel: () => Navigator.pop(context))
-                  : _error is HistoryStorageException
-                  ? Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Text('분석은 완료했지만 이력을 저장하지 못했어요.'),
-                        const SizedBox(height: 12),
-                        Text((_error as HistoryStorageException).message),
-                        FilledButton(
-                          onPressed: _runAnalysis,
-                          child: const Text('저장 다시 시도'),
-                        ),
-                        TextButton(
-                          onPressed: () => Navigator.pop(context),
-                          child: const Text('돌아가기'),
-                        ),
-                      ],
-                    )
-                  : NoticeCard(
-                      // A photo the model cannot read is a normal outcome,
-                      // not a fault, so it is worded as guidance.
-                      badge: _error is AnalysisException ? '인식 불가' : '분석 실패',
-                      title: '분석할 정보를 찾지 못했어요',
-                      message: switch (_error) {
-                        AnalysisException error => error.message,
-                        _ => '다른 사진을 선택하거나 분석 방식을 바꿔보세요.',
-                      },
-                      actionLabel: '다른 사진 분석',
-                      onAction: () => Navigator.pop(context),
-                      onClose: () => Navigator.pop(context),
-                    ),
+              child: _buildContent(context),
             ),
           ),
         ),
       ),
+    );
+  }
+
+  /// Analysing, saving failed, or analysis failed.
+  Widget _buildContent(BuildContext context) {
+    void goBack() => Navigator.pop(context);
+
+    switch (_error) {
+      case null:
+        return _LoadingContent(onCancel: goBack);
+
+      case HistoryStorageException(:final message):
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text('분석은 완료했지만 이력을 저장하지 못했어요.'),
+            const SizedBox(height: 12),
+            Text(message),
+            FilledButton(
+              onPressed: _runAnalysis,
+              child: const Text('저장 다시 시도'),
+            ),
+            TextButton(onPressed: goBack, child: const Text('돌아가기')),
+          ],
+        );
+
+      // A photo the model cannot read is a normal outcome, not a fault, so it
+      // is worded as guidance.
+      case AnalysisException(:final message):
+        return _failureCard(badge: '인식 불가', message: message, onClose: goBack);
+
+      default:
+        return _failureCard(
+          badge: '분석 실패',
+          message: '다른 사진을 선택하거나 분석 방식을 바꿔보세요.',
+          onClose: goBack,
+        );
+    }
+  }
+
+  Widget _failureCard({
+    required String badge,
+    required String message,
+    required VoidCallback onClose,
+  }) {
+    return NoticeCard(
+      badge: badge,
+      title: '분석할 정보를 찾지 못했어요',
+      message: message,
+      actionLabel: '다른 사진 분석',
+      onAction: onClose,
+      onClose: onClose,
     );
   }
 }

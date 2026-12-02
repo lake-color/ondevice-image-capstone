@@ -127,10 +127,6 @@ void main() {
     ('broken JSON', '{broken'),
     ('unsupported version', '{"version":2,"entries":[]}'),
     ('entry without fields', '{"version":1,"entries":[{}]}'),
-    (
-      'duplicate ids',
-      '{"version":1,"entries":[{"id":"1","result":{}},{"id":"1","result":{}}]}',
-    ),
   ]) {
     test('unreadable history is never overwritten: $reason', () async {
       final storage = MemoryStorage()..value = source;

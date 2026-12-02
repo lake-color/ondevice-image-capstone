@@ -40,37 +40,7 @@ class HistoryPage extends StatelessWidget {
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
                       const SizedBox(height: 24),
-                      Expanded(
-                        child: historyStore.loadError != null
-                            ? Center(
-                                child: Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Text(historyStore.loadError!),
-                                    TextButton(
-                                      onPressed: historyStore.load,
-                                      child: const Text('다시 시도'),
-                                    ),
-                                  ],
-                                ),
-                              )
-                            : !historyStore.isLoaded
-                            ? const Center(child: CircularProgressIndicator())
-                            : entries.isEmpty
-                            ? _EmptyHistory(
-                                onStart: () => Navigator.pop(context),
-                              )
-                            : ListView.separated(
-                                itemCount: entries.length,
-                                separatorBuilder: (_, _) =>
-                                    const SizedBox(height: 12),
-                                itemBuilder: (context, index) => _HistoryCard(
-                                  entry: entries[index],
-                                  onDelete: () =>
-                                      _confirmDelete(context, entries[index]),
-                                ),
-                              ),
-                      ),
+                      Expanded(child: _buildList(context, entries)),
                       const SizedBox(height: 18),
                       FilledButton(
                         onPressed: entries.isEmpty
@@ -98,6 +68,39 @@ class HistoryPage extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+
+  /// The list area: load error, loading, empty, or the saved entries.
+  Widget _buildList(BuildContext context, List<AnalysisHistory> entries) {
+    final loadError = historyStore.loadError;
+    if (loadError != null) {
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(loadError),
+            TextButton(
+              onPressed: historyStore.load,
+              child: const Text('다시 시도'),
+            ),
+          ],
+        ),
+      );
+    }
+    if (!historyStore.isLoaded) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (entries.isEmpty) {
+      return _EmptyHistory(onStart: () => Navigator.pop(context));
+    }
+    return ListView.separated(
+      itemCount: entries.length,
+      separatorBuilder: (_, _) => const SizedBox(height: 12),
+      itemBuilder: (context, index) => _HistoryCard(
+        entry: entries[index],
+        onDelete: () => _confirmDelete(context, entries[index]),
+      ),
     );
   }
 
@@ -153,6 +156,12 @@ class _HistoryCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final result = entry.result;
     final confidence = result.confidence;
+    final seconds =
+        '${(result.duration.inMilliseconds / 1000).toStringAsFixed(2)}초';
+    final summary = confidence == null
+        ? seconds
+        : '신뢰도 ${(confidence * 100).toStringAsFixed(0)}% · $seconds';
+
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
       decoration: BoxDecoration(
@@ -180,8 +189,7 @@ class _HistoryCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  '${confidence == null ? '' : '신뢰도 ${(confidence * 100).toStringAsFixed(0)}% · '}'
-                  '${(result.duration.inMilliseconds / 1000).toStringAsFixed(2)}초',
+                  summary,
                   style: Theme.of(context).textTheme.bodySmall
                       ?.copyWith(fontSize: 10),
                 ),
