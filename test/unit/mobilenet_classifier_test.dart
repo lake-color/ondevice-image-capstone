@@ -68,7 +68,7 @@ void main() {
     final input = prepareClassificationInput(
       img.encodeJpg(image, quality: 100),
     );
-    // 90 degrees clockwise: bottom blue becomes the left half.
+    // 시계 방향 90도: 아래쪽 파랑이 왼쪽 절반으로
     final left = (112 * 224 + 20) * 3;
     final right = (112 * 224 + 200) * 3;
     expect(input[left + 2], greaterThan(0.9));

@@ -62,7 +62,7 @@ void main() {
     expect(find.text('텍스트 분석 결과를 확인하세요.'), findsOneWidget);
     expect(find.text('안녕하세요\nHello'), findsOneWidget);
     expect(find.text('인식 신뢰도'), findsNothing);
-    // A result without a photo path, such as one read back from history.
+    // 사진 경로 없는 결과 (이력에서 연 경우 등)
     expect(find.text('원본 사진은 저장하지 않습니다.'), findsOneWidget);
   });
 }

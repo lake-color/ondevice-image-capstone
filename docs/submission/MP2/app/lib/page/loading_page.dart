@@ -10,6 +10,8 @@ import 'notice_card.dart';
 const _analysisAsset = 'assets/images/분석 이미지.png';
 const _cancelAsset = 'assets/images/분석 취소 이미지.png';
 
+/// 분석 진행 화면
+/// 분석 → 결과 화면으로 교체. 실패하면 이 화면에서 안내
 class LoadingPage extends StatefulWidget {
   const LoadingPage({
     super.key,
@@ -34,6 +36,7 @@ class _LoadingPageState extends State<LoadingPage> {
     _runAnalysis();
   }
 
+  /// 분석 실행 후 결과 화면으로 이동
   Future<void> _runAnalysis() async {
     setState(() => _error = null);
     try {
@@ -68,7 +71,7 @@ class _LoadingPageState extends State<LoadingPage> {
     );
   }
 
-  /// Analysing, or analysis failed.
+  /// 상태별 화면: 분석 중 / 분석 실패
   Widget _buildContent(BuildContext context) {
     void goBack() => Navigator.pop(context);
 
@@ -76,8 +79,7 @@ class _LoadingPageState extends State<LoadingPage> {
       case null:
         return _LoadingContent(onCancel: goBack);
 
-      // A photo the model cannot read is a normal outcome, not a fault, so it
-      // is worded as guidance.
+      // 못 읽는 사진은 오류가 아니라 정상 결과라 안내 문구로 표시
       case AnalysisException(:final message):
         return _failureCard(badge: '인식 불가', message: message, onClose: goBack);
 
@@ -106,6 +108,7 @@ class _LoadingPageState extends State<LoadingPage> {
   }
 }
 
+/// 분석 중 화면 (취소 버튼 포함)
 class _LoadingContent extends StatelessWidget {
   const _LoadingContent({required this.onCancel});
 

@@ -4,6 +4,7 @@ import '../app/app_router.dart';
 
 const _titleAsset = 'assets/images/타이틀이미지.png';
 
+/// 시작 화면
 class TitlePage extends StatelessWidget {
   const TitlePage({super.key});
 

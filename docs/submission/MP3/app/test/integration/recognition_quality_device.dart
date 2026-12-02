@@ -9,7 +9,7 @@ import 'package:ondevice_image_capstone/service/mobilenet_classifier.dart';
 import 'package:ondevice_image_capstone/service/ocr_analyzer.dart';
 import 'package:path_provider/path_provider.dart';
 
-// Network access is only used to obtain validation fixtures, never for inference.
+// 네트워크는 검증용 이미지 받을 때만 사용 (추론은 오프라인)
 const photoUrls = {
   'cat': 'https://upload.wikimedia.org/wikipedia/commons/3/3a/Cat03.jpg',
   'apple': 'https://upload.wikimedia.org/wikipedia/commons/1/15/Red_Apple.jpg',
@@ -53,7 +53,7 @@ void main() {
             ]),
           );
         } else {
-          // ImageNet has one apple class: this is not proof of the cultivar.
+          // ImageNet 사과 클래스는 하나뿐이라 품종 판별 근거는 아님
           expect(result.label, 'Granny Smith');
         }
       }

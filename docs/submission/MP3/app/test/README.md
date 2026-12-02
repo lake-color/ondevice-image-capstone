@@ -11,7 +11,7 @@ fvm flutter test
 | 위치 | 검증 범위 |
 |---|---|
 | `unit/analysis_result_test.dart` | 저장 JSON 필드, 이전 버전 데이터 호환, 공유 문구 |
-| `unit/analysis_history_store_test.dart` | 파일 저장·재열기·삭제, 파일 형식, ID 중복 방지, 저장·읽기 실패와 재시도, 손상 파일 보존 |
+| `unit/analysis_history_store_test.dart` | 저장·재열기·삭제, 파일 형식, ID 중복 방지, 저장·읽기 실패와 재시도, 손상 파일 보존 |
 | `unit/analysis_service_test.dart` | OCR·분류 분기, 모델 라벨과 신뢰도를 변환 없이 전달, 예외 전달 |
 | `unit/image_input_service_test.dart` | 카메라·갤러리 구분, 선택 취소, 권한 거부와 기타 입력 오류, 임시 사본 삭제 |
 | `unit/mobilenet_classifier_test.dart` | 라벨 인덱스, 전처리(정규화·중앙 자르기·투명 배경·EXIF 방향), 후처리(softmax·background 제외) |

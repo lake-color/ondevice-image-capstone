@@ -31,7 +31,7 @@ void main() {
     await service.discard(input);
     expect(await copy.exists(), isFalse);
 
-    // A copy the OS already removed is not an error.
+    // OS가 이미 지운 사본이어도 오류 아님
     await service.discard(input);
   });
 
@@ -43,7 +43,7 @@ void main() {
       File create(String path) => File('${cache.path}/$path')
         ..createSync(recursive: true)
         ..writeAsBytesSync([1]);
-      // Gallery: first copy in its own folder. Camera: first copy alongside.
+      // 갤러리: 첫 사본이 별도 폴더 / 카메라: 첫 사본이 옆에
       final galleryScaled = create('scaled_49.png');
       final galleryFirst = create('folder-a/49.png');
       final cameraScaled = create('scaled_shot.jpg');

@@ -1,6 +1,6 @@
 import 'analysis_method.dart';
 
-/// Immutable output of a single analysis operation.
+/// 분석 한 번의 결과
 class AnalysisResult {
   const AnalysisResult({
     required this.method,
@@ -21,6 +21,6 @@ class AnalysisResult {
   final DateTime createdAt;
   final double? confidence;
 
-  /// Only used to show the photo next to this result; never saved.
+  /// 결과 화면 미리보기용. 저장 안 함
   final String? imagePath;
 }
