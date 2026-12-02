@@ -8,23 +8,23 @@ class MlKitOcrAnalyzer {
 
   Future<String> recognize(ImageInput input) async {
     final recognizer = TextRecognizer(script: TextRecognitionScript.korean);
+    final RecognizedText result;
     try {
-      final image = InputImage.fromFilePath(input.path);
-      final result = await recognizer.processImage(image);
-      final text = result.text.trim();
-      if (text.isEmpty) {
-        throw const AnalysisException(
-          '사진에서 인식할 텍스트를 찾지 못했습니다.\n'
-          '글자가 또렷하게 보이는 사진으로 다시 시도해 주세요.',
-        );
-      }
-      return text;
-    } on AnalysisException {
-      rethrow;
+      result = await recognizer.processImage(
+        InputImage.fromFilePath(input.path),
+      );
     } catch (_) {
       throw const AnalysisException('텍스트를 인식하지 못했습니다. 다른 사진으로 다시 시도해 주세요.');
     } finally {
       await recognizer.close();
     }
+    final text = result.text.trim();
+    if (text.isEmpty) {
+      throw const AnalysisException(
+        '사진에서 인식할 텍스트를 찾지 못했습니다.\n'
+        '글자가 또렷하게 보이는 사진으로 다시 시도해 주세요.',
+      );
+    }
+    return text;
   }
 }

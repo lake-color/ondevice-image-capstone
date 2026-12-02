@@ -15,7 +15,6 @@ class AnalysisHistoryStore extends ChangeNotifier {
   List<AnalysisHistory> _entries = [];
   Future<void> _pending = Future.value();
   bool _loaded = false;
-  bool _disposed = false;
   String? _loadError;
 
   List<AnalysisHistory> get entries => List.unmodifiable(_entries);
@@ -42,14 +41,11 @@ class AnalysisHistoryStore extends ChangeNotifier {
         if (document['version'] != 1) {
           throw const FormatException('Unsupported history version');
         }
-        final ids = <String>{};
         for (final item in document['entries'] as List<dynamic>) {
           final json = item as Map<String, dynamic>;
-          final id = json['id'] as String;
-          if (!ids.add(id)) throw const FormatException('Duplicate history ID');
           entries.add(
             AnalysisHistory(
-              id: id,
+              id: json['id'] as String,
               result: AnalysisResult.fromJson(
                 json['result'] as Map<String, dynamic>,
               ),
@@ -63,7 +59,7 @@ class AnalysisHistoryStore extends ChangeNotifier {
       // Preserve unreadable files instead of overwriting with empty history.
       _loadError = '저장된 이력을 불러오지 못했어요. 다시 시도해 주세요.';
     }
-    _notify();
+    notifyListeners();
   }
 
   Future<void> _change(
@@ -88,7 +84,7 @@ class AnalysisHistoryStore extends ChangeNotifier {
       );
     }
     _entries = next;
-    _notify();
+    notifyListeners();
   });
 
   Future<void> add(AnalysisResult result) => _change((entries) {
@@ -105,14 +101,4 @@ class AnalysisHistoryStore extends ChangeNotifier {
     entries.removeWhere((entry) => entry.id == id);
     return entries;
   });
-
-  void _notify() {
-    if (!_disposed) notifyListeners();
-  }
-
-  @override
-  void dispose() {
-    _disposed = true;
-    super.dispose();
-  }
 }

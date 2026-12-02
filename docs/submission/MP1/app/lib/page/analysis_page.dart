@@ -22,50 +22,25 @@ class _AnalysisPageState extends State<AnalysisPage> {
   ImageInput? _input;
   bool _isPicking = false;
 
-  Future<void> _showSourcePicker() async {
+  // ---------------------------------------------------------------------------
+  // Picking a photo
+  // ---------------------------------------------------------------------------
+
+  /// Asks camera or gallery, then picks the photo from there.
+  Future<void> _pickPhoto() async {
     if (_isPicking) return;
     final source = await showModalBottomSheet<ImageSourceType>(
       context: context,
       showDragHandle: true,
-      builder: (context) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text('사진 가져오기', style: Theme.of(context).textTheme.titleLarge),
-              const SizedBox(height: 16),
-              ListTile(
-                leading: const Icon(Icons.photo_camera_outlined),
-                title: const Text('카메라로 촬영'),
-                subtitle: const Text('촬영을 위해 카메라 권한을 요청해요. 사진은 기기 안에서만 사용합니다.'),
-                onTap: () => Navigator.pop(context, ImageSourceType.camera),
-              ),
-              ListTile(
-                leading: const Icon(Icons.photo_library_outlined),
-                title: const Text('갤러리에서 선택'),
-                subtitle: const Text('직접 고른 사진 한 장만 앱에 전달됩니다.'),
-                onTap: () => Navigator.pop(context, ImageSourceType.gallery),
-              ),
-            ],
-          ),
-        ),
-      ),
+      builder: (context) => const _SourceSheet(),
     );
     if (source == null || !mounted) return;
-    await _selectImage(source);
-  }
 
-  Future<void> _selectImage(ImageSourceType source) async {
     setState(() => _isPicking = true);
     var permissionDenied = false;
     try {
       final input = await widget.inputService.pick(source);
-      if (mounted && input != null) {
-        await FileImage(File(input.path)).evict();
-        if (mounted) setState(() => _input = input);
-      }
+      if (input != null) await _showPhoto(input);
     } on ImagePermissionDeniedException {
       permissionDenied = true;
     } on ImageInputUnavailableException catch (error) {
@@ -76,9 +51,17 @@ class _AnalysisPageState extends State<AnalysisPage> {
     } finally {
       if (mounted) setState(() => _isPicking = false);
     }
+
     // Shown after picking has ended so the spinner does not keep running
     // behind the dialog.
     if (permissionDenied && mounted) await _showPermissionDialog(source);
+  }
+
+  /// Replaces the shown photo.
+  Future<void> _showPhoto(ImageInput input) async {
+    // The picker can reuse a file path, so drop any cached image for it.
+    await FileImage(File(input.path)).evict();
+    if (mounted) setState(() => _input = input);
   }
 
   Future<void> _showPermissionDialog(ImageSourceType source) {
@@ -91,8 +74,15 @@ class _AnalysisPageState extends State<AnalysisPage> {
     );
   }
 
+  // ---------------------------------------------------------------------------
+  // Screen
+  // ---------------------------------------------------------------------------
+
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final input = _input;
+
     return Scaffold(
       body: SafeArea(
         child: Center(
@@ -101,42 +91,45 @@ class _AnalysisPageState extends State<AnalysisPage> {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(30, 64, 30, 30),
               children: [
+                // Title
                 Text(
                   '사진 선택',
-                  style: Theme.of(context).textTheme.headlineLarge
-                      ?.copyWith(fontSize: 34),
+                  style: textTheme.headlineLarge?.copyWith(fontSize: 34),
                 ),
                 const SizedBox(height: 6),
                 Text(
                   '촬영하거나 갤러리에서 사진을 선택하세요.',
-                  style: Theme.of(context).textTheme.bodyLarge
-                      ?.copyWith(color: const Color(0xFF737784)),
+                  style: textTheme.bodyLarge?.copyWith(
+                    color: const Color(0xFF737784),
+                  ),
                 ),
                 const SizedBox(height: 32),
-                _PhotoPicker(
-                  imagePath: _input?.path,
+
+                // Photo
+                _PhotoArea(
+                  imagePath: input?.path,
                   isLoading: _isPicking,
-                  onTap: _showSourcePicker,
+                  onTap: _pickPhoto,
                 ),
-                if (_input != null) ...[
+                if (input != null) ...[
                   const SizedBox(height: 14),
                   Text(
-                    _input!.name,
+                    input.name,
                     textAlign: TextAlign.center,
                     overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.bodySmall,
+                    style: textTheme.bodySmall,
                   ),
                 ],
                 const SizedBox(height: 22),
                 FilledButton(
-                  onPressed: _isPicking ? null : _showSourcePicker,
-                  child: Text(_input == null ? '사진 가져오기' : '다른 사진 선택'),
+                  onPressed: _isPicking ? null : _pickPhoto,
+                  child: Text(input == null ? '사진 가져오기' : '다른 사진 선택'),
                 ),
                 const SizedBox(height: 18),
                 Text(
                   '사진은 서버로 전송하지 않고 기기 안에서만 사용합니다.',
                   textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.bodySmall,
+                  style: textTheme.bodySmall,
                 ),
               ],
             ),
@@ -147,8 +140,44 @@ class _AnalysisPageState extends State<AnalysisPage> {
   }
 }
 
-class _PhotoPicker extends StatelessWidget {
-  const _PhotoPicker({
+/// Bottom sheet that returns the chosen [ImageSourceType].
+class _SourceSheet extends StatelessWidget {
+  const _SourceSheet();
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('사진 가져오기', style: Theme.of(context).textTheme.titleLarge),
+            const SizedBox(height: 16),
+            ListTile(
+              leading: const Icon(Icons.photo_camera_outlined),
+              title: const Text('카메라로 촬영'),
+              subtitle: const Text('촬영을 위해 카메라 권한을 요청해요. 사진은 기기 안에서만 사용합니다.'),
+              onTap: () => Navigator.pop(context, ImageSourceType.camera),
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library_outlined),
+              title: const Text('갤러리에서 선택'),
+              subtitle: const Text('직접 고른 사진 한 장만 앱에 전달됩니다.'),
+              onTap: () => Navigator.pop(context, ImageSourceType.gallery),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Tappable frame that shows the picked photo, or a placeholder before one is
+/// picked.
+class _PhotoArea extends StatelessWidget {
+  const _PhotoArea({
     required this.imagePath,
     required this.isLoading,
     required this.onTap,
@@ -160,7 +189,7 @@ class _PhotoPicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final selected = imagePath != null;
+    final path = imagePath;
     return AspectRatio(
       aspectRatio: 0.98,
       child: Material(
@@ -175,34 +204,7 @@ class _PhotoPicker extends StatelessWidget {
           child: Stack(
             fit: StackFit.expand,
             children: [
-              Padding(
-                padding: selected
-                    ? EdgeInsets.zero
-                    : const EdgeInsets.fromLTRB(30, 34, 30, 22),
-                child: Opacity(
-                  opacity: selected ? 1 : 0.3,
-                  child: Transform.scale(
-                    scale: selected ? 1 : 1.25,
-                    child: selected
-                        ? Image.file(
-                            File(imagePath!),
-                            fit: BoxFit.cover,
-                            errorBuilder: (_, _, _) => const Center(
-                              child: Text('사진을 불러올 수 없습니다. 다시 선택해 주세요.'),
-                            ),
-                          )
-                        : Image.asset(_previewAsset, fit: BoxFit.contain),
-                  ),
-                ),
-              ),
-              if (!selected)
-                Center(
-                  child: Text(
-                    '분석할 사진을 추가해 주세요',
-                    style: Theme.of(context).textTheme.titleLarge
-                        ?.copyWith(fontSize: 20),
-                  ),
-                ),
+              if (path == null) _placeholder(context) else _photo(path),
               if (isLoading)
                 const ColoredBox(
                   color: Color(0x66FFFFFF),
@@ -212,6 +214,40 @@ class _PhotoPicker extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+
+  Widget _photo(String path) {
+    return Image.file(
+      File(path),
+      fit: BoxFit.cover,
+      errorBuilder: (_, _, _) =>
+          const Center(child: Text('사진을 불러올 수 없습니다. 다시 선택해 주세요.')),
+    );
+  }
+
+  Widget _placeholder(BuildContext context) {
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(30, 34, 30, 22),
+          child: Opacity(
+            opacity: 0.3,
+            child: Transform.scale(
+              scale: 1.25,
+              child: Image.asset(_previewAsset, fit: BoxFit.contain),
+            ),
+          ),
+        ),
+        Center(
+          child: Text(
+            '분석할 사진을 추가해 주세요',
+            style: Theme.of(context).textTheme.titleLarge
+                ?.copyWith(fontSize: 20),
+          ),
+        ),
+      ],
     );
   }
 }
