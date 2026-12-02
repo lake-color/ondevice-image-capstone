@@ -11,7 +11,7 @@ import 'package:ondevice_image_capstone/service/image_input_service.dart';
 
 import '../support/fakes.dart';
 
-/// Pumps the page alone and records the routes it asks for.
+/// 화면만 띄우고 요청한 경로를 기록
 Future<List<RouteSettings>> pumpAnalysisPage(
   WidgetTester tester,
   FakePicker picker, {
@@ -40,8 +40,7 @@ Future<List<RouteSettings>> pumpAnalysisPage(
   return requested;
 }
 
-/// Opens the source sheet with the main button, whatever its label, and
-/// chooses [option].
+/// 메인 버튼으로 선택 시트를 열고 [option] 선택
 Future<void> pickFrom(WidgetTester tester, String option) async {
   await tester.tap(find.byType(FilledButton));
   await tester.pumpAndSettle();
@@ -133,7 +132,7 @@ void main() {
       expect(find.text('권한 거부'), findsOneWidget);
       expect(find.text(title), findsOneWidget);
       expect(find.textContaining('설정 > 권한'), findsOneWidget);
-      // Picking has ended, so nothing keeps spinning behind the dialog.
+      // 선택이 끝났으니 창 뒤에서 도는 스피너 없음
       expect(find.byType(CircularProgressIndicator), findsNothing);
 
       await tester.tap(find.text('설정에서 권한 열기'));
@@ -208,7 +207,7 @@ void main() {
       expect(methodButton(tester, title).onTap, isNull);
     }
 
-    // Closing the picker without choosing keeps the page unchanged.
+    // 아무것도 안 고르고 닫으면 화면 그대로
     await pickFrom(tester, '갤러리에서 선택');
     expect(find.text('분석할 사진을 추가해 주세요'), findsOneWidget);
     expect(methodButton(tester, '사물 분석').onTap, isNull);

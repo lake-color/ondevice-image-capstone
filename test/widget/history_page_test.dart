@@ -51,7 +51,7 @@ void main() {
   ) async {
     final store = await loadedStore();
     await store.add(sampleResult('안녕하세요'));
-    // A narrow phone: the two dialog buttons must still sit side by side.
+    // 좁은 화면에서도 두 버튼이 나란히 있어야 함
     await pumpHistory(tester, store, size: const Size(320, 700));
 
     await tester.tap(find.text('삭제'));

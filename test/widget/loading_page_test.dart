@@ -36,7 +36,7 @@ void main() {
     expect(find.text('안녕하세요'), findsOneWidget);
     expect(store.entries.single.result.content, '안녕하세요');
 
-    // The loading page was replaced, so leaving the result returns home.
+    // 로딩 화면이 교체됐으니 결과에서 나가면 처음 화면
     await tester.tap(find.text('다른 사진 분석'));
     await tester.pumpAndSettle();
     expect(find.text('시작하기'), findsOneWidget);

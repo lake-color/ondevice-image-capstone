@@ -4,6 +4,7 @@ import 'image_input_service.dart';
 import 'mobilenet_classifier.dart';
 import 'ocr_analyzer.dart';
 
+/// 분석 요청 (방식 + 사진)
 class AnalysisRequest {
   const AnalysisRequest({required this.method, required this.input});
 
@@ -11,6 +12,7 @@ class AnalysisRequest {
   final ImageInput input;
 }
 
+/// 방식에 맞는 분석기를 호출해 결과 생성 (처리 시간도 여기서 측정)
 class AnalysisService {
   const AnalysisService(this._ocr, this._classifier);
 

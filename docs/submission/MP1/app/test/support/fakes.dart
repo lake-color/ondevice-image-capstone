@@ -2,7 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image_picker/image_picker.dart';
 
-/// Stands in for the platform picker: returns [file] or throws [error].
+/// 사진 선택기 대역: [file] 반환 또는 [error] 던짐
 class FakePicker extends Fake implements ImagePicker {
   FakePicker({this.file, this.error});
 

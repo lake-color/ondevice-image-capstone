@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../app/app_theme.dart';
 import '../domain/analysis_result.dart';
 
+/// 분석 결과 화면 (사진 미리보기, 결과, 공유)
 class ResultPage extends StatelessWidget {
   const ResultPage({super.key, required this.result});
 
@@ -38,6 +39,7 @@ class ResultPage extends StatelessWidget {
                   child: Stack(
                     fit: StackFit.expand,
                     children: [
+                      // 이력에서 연 결과는 사진 경로 없음
                       if (result.imagePath != null)
                         Image.file(
                           File(result.imagePath!),
@@ -89,6 +91,7 @@ class ResultPage extends StatelessWidget {
   }
 }
 
+/// 결과 텍스트·처리 시간·신뢰도 카드
 class _ResultCard extends StatelessWidget {
   const _ResultCard({required this.result});
 
@@ -126,6 +129,7 @@ class _ResultCard extends StatelessWidget {
             style: Theme.of(context).textTheme.headlineSmall
                 ?.copyWith(fontSize: 25),
           ),
+          // 신뢰도 50% 미만이면 주의 문구
           if (confidence != null && confidence < 0.5) ...[
             const SizedBox(height: 10),
             const Text('신뢰도가 낮은 추정 결과입니다. 사물이 크게 보이는 사진으로 다시 분석해 주세요.'),
@@ -147,6 +151,7 @@ class _ResultCard extends StatelessWidget {
   }
 }
 
+/// 이름 - 값 한 줄
 class _MetaRow extends StatelessWidget {
   const _MetaRow({required this.label, required this.value});
 

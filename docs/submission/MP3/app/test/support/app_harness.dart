@@ -8,8 +8,8 @@ import 'package:ondevice_image_capstone/service/image_input_service.dart';
 
 import 'fakes.dart';
 
-/// Pumps the real router and theme with test doubles for the services, on a
-/// phone-shaped surface so every button is on screen. Returns the navigator.
+/// 실제 라우터·테마에 가짜 서비스를 끼워 앱 실행
+/// (버튼이 다 보이도록 폰 크기 화면 사용, navigator 반환)
 Future<NavigatorState> pumpRoutedApp(
   WidgetTester tester, {
   required AnalysisHistoryStore store,
@@ -36,7 +36,7 @@ Future<NavigatorState> pumpRoutedApp(
   return navigatorKey.currentState!;
 }
 
-/// A store backed by memory, loaded and disposed with the test.
+/// 메모리 저장소 기반 이력 저장소 (테스트 끝나면 정리)
 Future<AnalysisHistoryStore> loadedStore([MemoryStorage? storage]) async {
   final store = AnalysisHistoryStore(storage: storage ?? MemoryStorage());
   addTearDown(store.dispose);

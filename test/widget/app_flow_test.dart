@@ -25,32 +25,32 @@ void main() {
         ),
       );
 
-      // Title page.
+      // 시작 화면
       expect(find.text('사진 속 정보를\n기기에서 바로 분석해요'), findsOneWidget);
       await tester.tap(find.text('시작하기'));
       await tester.pumpAndSettle();
 
-      // Photo selection.
+      // 사진 선택
       expect(find.text('사진 선택'), findsOneWidget);
       await tester.tap(find.text('사진 가져오기'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('갤러리에서 선택'));
       await tester.pumpAndSettle();
 
-      // Analysis passes through the loading page to the result.
+      // 로딩 화면을 거쳐 결과 화면으로
       await tester.tap(find.text('사물 분석'));
       await tester.pumpAndSettle();
       expect(find.text('분석 결과'), findsOneWidget);
       expect(find.text('tabby'), findsOneWidget);
       expect(find.text('90%'), findsOneWidget);
 
-      // Back on photo selection, the same photo is still selected.
+      // 사진 선택 화면으로 돌아오면 같은 사진 유지
       await tester.tap(find.text('다른 사진 분석'));
       await tester.pumpAndSettle();
       expect(find.text('사진 선택'), findsOneWidget);
       expect(find.text('분석할 사진을 추가해 주세요'), findsNothing);
 
-      // The result was saved and is listed in history.
+      // 결과가 이력에 저장됨
       await tester.tap(find.text('분석 이력 보기'));
       await tester.pumpAndSettle();
       expect(find.text('분석 이력'), findsOneWidget);
@@ -65,8 +65,8 @@ void main() {
   testWidgets('the real App starts even when history storage is unavailable', (
     tester,
   ) async {
-    // The real wiring in app.dart: no storage directory can be resolved here,
-    // so the history load fails and the app must still be usable.
+    // app.dart 실제 구성: 여기선 저장 폴더를 못 구해 이력 로드가 실패해도
+    // 앱은 계속 쓸 수 있어야 함
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
       const MethodChannel('plugins.flutter.io/path_provider'),
       (_) async => null,

@@ -9,26 +9,28 @@ import 'package:tflite_flutter/tflite_flutter.dart';
 import '../domain/exceptions.dart';
 import 'image_input_service.dart';
 
-// Bundled MobileNetV3 Small: 224x224 RGB float32 in, 1001 ImageNet logits out
-// (index 0 is "background").
+// 내장 모델 MobileNetV3 Small
+// 입력: 224x224 RGB float32 / 출력: ImageNet logits 1001개 (0번은 background)
 const classificationInputSize = 224;
 const classificationLabelCount = 1001;
 
+/// 분류 결과 (라벨 + 신뢰도)
 class ClassificationOutput {
   const ClassificationOutput({required this.label, required this.confidence});
   final String label;
   final double confidence;
 }
 
-/// Classifies a photo with the bundled model.
+/// 내장 모델로 사진 분류
 ///
-/// Flow: load assets (cached) -> background isolate -> preprocess -> inference
-/// -> postprocess. Each step below is its own top-level function.
+/// 흐름: 모델·라벨 로드(캐시) → 백그라운드 isolate → 전처리 → 추론 → 후처리
+/// 각 단계는 아래 최상위 함수로 분리
 class MobileNetClassifier {
   static const modelAsset = 'assets/models/mobilenet_v3_small.tflite';
   static const labelsAsset = 'assets/models/imagenet_labels.txt';
   Future<(Uint8List, List<String>)>? _assets;
 
+  // 모델·라벨 로드. 실패하면 캐시를 비워 다음에 다시 시도
   Future<(Uint8List, List<String>)> _loadAssets() async {
     try {
       final model = await rootBundle.load(modelAsset);
@@ -45,6 +47,7 @@ class MobileNetClassifier {
     }
   }
 
+  /// 사진 분류. 실패는 모두 AnalysisException으로 변환
   Future<ClassificationOutput> classify(ImageInput input) async {
     try {
       final (model, labels) = await (_assets ??= _loadAssets());
@@ -57,11 +60,11 @@ class MobileNetClassifier {
   }
 }
 
-// Isolate entry point. Decoding, native allocation and inference all happen
-// off the UI isolate.
+// isolate 진입점. 디코딩·추론을 UI 스레드 밖에서 처리
 ClassificationOutput _classify((Uint8List, List<String>, String) request) {
   final (model, labels, path) = request;
   final file = File(path);
+  // 너무 큰 파일은 거부 (메모리 보호)
   if (file.lengthSync() > 32 * 1024 * 1024) {
     throw const AnalysisException('사진 파일이 너무 큽니다. 32MB 이하 사진을 선택해 주세요.');
   }
@@ -70,11 +73,12 @@ ClassificationOutput _classify((Uint8List, List<String>, String) request) {
   return decodeClassificationOutput(logits, labels);
 }
 
+/// 라벨 파일 → 줄 단위 목록 (인덱스 = 모델 출력 번호)
 List<String> parseClassificationLabels(String source) =>
     source.trim().split(RegExp(r'\r?\n'));
 
-/// Preprocessing: decode, apply EXIF orientation, center-crop, resize and
-/// normalize. The bundled model metadata specifies mean=0, std=255, RGB float32.
+/// 전처리: 디코딩 → EXIF 방향 적용 → 가운데 정사각형 자르기 → 224로 축소 → 0~1 정규화
+/// (모델 메타데이터 기준 mean=0, std=255, RGB float32)
 Float32List prepareClassificationInput(Uint8List encoded) {
   final decoder = img.findDecoderForData(encoded);
   final info = decoder?.startDecode(encoded);
@@ -83,6 +87,7 @@ Float32List prepareClassificationInput(Uint8List encoded) {
       '지원하지 않거나 손상된 사진입니다. JPG 또는 PNG 사진으로 다시 시도해 주세요.',
     );
   }
+  // 디코딩 전에 해상도 확인 (메모리 보호)
   if (info.width * info.height > 40000000) {
     throw const AnalysisException('사진 해상도가 너무 큽니다. 4천만 화소 이하 사진을 선택해 주세요.');
   }
@@ -99,8 +104,7 @@ Float32List prepareClassificationInput(Uint8List encoded) {
     width: side,
     height: side,
   );
-  // Match the white preview background instead of discarding alpha and
-  // feeding invisible RGB values to the classifier.
+  // 투명 영역은 미리보기와 같은 흰 배경으로 합성
   final rgb = img.Image(width: side, height: side, numChannels: 3);
   img.fill(rgb, color: img.ColorRgb8(255, 255, 255));
   img.compositeImage(rgb, cropped);
@@ -122,8 +126,7 @@ Float32List prepareClassificationInput(Uint8List encoded) {
   return values;
 }
 
-/// Inference: each request owns its interpreter, and native resources are
-/// always released, even when inference fails.
+/// 추론: 요청마다 interpreter 생성, 실패해도 네이티브 자원 해제
 List<double> _runInference(Uint8List model, Float32List input) {
   final options = InterpreterOptions()..threads = 2;
   Interpreter? interpreter;
@@ -138,8 +141,8 @@ List<double> _runInference(Uint8List model, Float32List input) {
   }
 }
 
-/// Postprocessing: pick the best class and convert its score to a softmax
-/// probability. The model's label is returned unchanged.
+/// 후처리: 가장 높은 클래스 선택 → softmax 확률로 변환
+/// 라벨은 모델 원문 그대로 반환
 ClassificationOutput decodeClassificationOutput(
   List<double> logits,
   List<String> labels,
@@ -148,9 +151,11 @@ ClassificationOutput decodeClassificationOutput(
   for (var i = 1; i < logits.length; i++) {
     if (logits[i] > logits[best]) best = i;
   }
+  // background가 1등이면 사물 없음으로 처리
   if (best == 0) {
     throw const AnalysisException('뚜렷한 사물을 찾지 못했습니다. 사물이 중앙에 보이는 사진을 선택해 주세요.');
   }
+  // 최댓값을 빼고 계산 (exp 오버플로 방지)
   final maximum = logits[best];
   final denominator = logits.fold<double>(
     0,

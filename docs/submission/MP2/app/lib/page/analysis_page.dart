@@ -12,6 +12,8 @@ import 'notice_card.dart';
 
 const _previewAsset = 'assets/images/미리보기 이미지.png';
 
+/// 사진 선택 화면
+/// 사진 가져오기 → 분석 방식 선택 → 로딩 화면으로 이동
 class AnalysisPage extends StatefulWidget {
   const AnalysisPage({super.key, required this.inputService});
 
@@ -29,10 +31,12 @@ class _AnalysisPageState extends State<AnalysisPage> {
   bool get _canAnalyze => _input != null && !_isPicking;
 
   // ---------------------------------------------------------------------------
-  // Picking a photo
+  // 사진 선택
   // ---------------------------------------------------------------------------
 
-  /// Asks camera or gallery, then picks the photo from there.
+  /// 사진 가져오기 전체 흐름
+  /// 카메라/갤러리 선택 → 사진 받기 → 화면에 표시
+  /// 권한 거부면 설정 안내 창, 그 외 실패는 스낵바
   Future<void> _pickPhoto() async {
     if (_isPicking) return;
     final source = await showModalBottomSheet<ImageSourceType>(
@@ -58,14 +62,13 @@ class _AnalysisPageState extends State<AnalysisPage> {
       if (mounted) setState(() => _isPicking = false);
     }
 
-    // Shown after picking has ended so the spinner does not keep running
-    // behind the dialog.
+    // 로딩 표시를 끈 뒤에 띄움 (창 뒤에서 스피너가 계속 돌지 않도록)
     if (permissionDenied && mounted) await _showPermissionDialog(source);
   }
 
-  /// Replaces the shown photo.
+  /// 새 사진으로 교체
   Future<void> _showPhoto(ImageInput input) async {
-    // The picker can reuse a file path, so drop any cached image for it.
+    // 같은 경로가 재사용될 수 있어 이미지 캐시 비움
     await FileImage(File(input.path)).evict();
     if (mounted) setState(() => _input = input);
   }
@@ -81,9 +84,10 @@ class _AnalysisPageState extends State<AnalysisPage> {
   }
 
   // ---------------------------------------------------------------------------
-  // Starting an analysis
+  // 분석 시작
   // ---------------------------------------------------------------------------
 
+  /// 선택한 방식으로 로딩 화면 이동
   Future<void> _startAnalysis(AnalysisMethod method) async {
     if (!_canAnalyze) return;
     setState(() => _selectedMethod = method);
@@ -95,7 +99,7 @@ class _AnalysisPageState extends State<AnalysisPage> {
   }
 
   // ---------------------------------------------------------------------------
-  // Screen
+  // 화면
   // ---------------------------------------------------------------------------
 
   @override
@@ -111,7 +115,7 @@ class _AnalysisPageState extends State<AnalysisPage> {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(30, 64, 30, 30),
               children: [
-                // Title
+                // 제목
                 Text(
                   '사진 선택',
                   style: textTheme.headlineLarge?.copyWith(fontSize: 34),
@@ -125,7 +129,7 @@ class _AnalysisPageState extends State<AnalysisPage> {
                 ),
                 const SizedBox(height: 32),
 
-                // Photo
+                // 사진
                 _PhotoArea(
                   imagePath: input?.path,
                   isLoading: _isPicking,
@@ -142,7 +146,7 @@ class _AnalysisPageState extends State<AnalysisPage> {
                 ],
                 const SizedBox(height: 26),
 
-                // Analysis methods
+                // 분석 방식
                 Row(
                   children: [
                     Expanded(
@@ -154,7 +158,7 @@ class _AnalysisPageState extends State<AnalysisPage> {
                 ),
                 const SizedBox(height: 22),
 
-                // Other actions
+                // 기타 버튼
                 FilledButton(
                   onPressed: _isPicking ? null : _pickPhoto,
                   child: Text(input == null ? '사진 가져오기' : '다른 사진 선택'),
@@ -182,7 +186,7 @@ class _AnalysisPageState extends State<AnalysisPage> {
   }
 }
 
-/// Bottom sheet that returns the chosen [ImageSourceType].
+/// 카메라/갤러리 선택 시트. 고른 값을 돌려줌
 class _SourceSheet extends StatelessWidget {
   const _SourceSheet();
 
@@ -216,8 +220,7 @@ class _SourceSheet extends StatelessWidget {
   }
 }
 
-/// Tappable frame that shows the picked photo, or a placeholder before one is
-/// picked.
+/// 사진 영역. 선택 전엔 안내 그림, 선택 후엔 사진
 class _PhotoArea extends StatelessWidget {
   const _PhotoArea({
     required this.imagePath,
@@ -294,6 +297,7 @@ class _PhotoArea extends StatelessWidget {
   }
 }
 
+/// 분석 방식 버튼 (선택되면 보라 테두리)
 class _AnalysisMethodButton extends StatelessWidget {
   const _AnalysisMethodButton({
     required this.method,
@@ -304,7 +308,7 @@ class _AnalysisMethodButton extends StatelessWidget {
   final AnalysisMethod method;
   final bool selected;
 
-  /// Null while the button is disabled.
+  /// null이면 비활성
   final VoidCallback? onTap;
 
   @override
@@ -357,13 +361,15 @@ class _AnalysisMethodButton extends StatelessWidget {
   }
 }
 
+/// 권한 거부 안내 창 (설정 화면 이동 버튼 포함)
 class _PermissionDialog extends StatelessWidget {
   const _PermissionDialog({required this.source, required this.onOpenSettings});
 
-  /// The source whose access was denied; decides which wording is shown.
+  /// 거부된 쪽 (문구 결정용)
   final ImageSourceType source;
   final Future<void> Function() onOpenSettings;
 
+  // 창 닫고 설정 열기. 실패하면 직접 바꾸라고 안내
   Future<void> _openSettings(BuildContext context) async {
     final messenger = ScaffoldMessenger.of(context);
     Navigator.pop(context);

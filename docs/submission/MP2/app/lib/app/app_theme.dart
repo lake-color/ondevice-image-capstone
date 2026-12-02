@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-/// Colors that define the app's look and are shared across pages.
-/// A tint used by a single widget stays next to that widget.
+/// 여러 화면에서 같이 쓰는 색상
+/// (한 위젯에서만 쓰는 색은 그 위젯 안에 둠)
 abstract final class AppColors {
   static const primary = Color(0xFF5A54DE);
   static const primarySoft = Color(0xFFEAE8FF);
@@ -13,13 +13,14 @@ abstract final class AppColors {
   static const border = Color(0xFFD9DCE6);
   static const borderStrong = Color(0xFFABADB5);
 
-  // Notice cards and destructive actions.
+  // 안내 카드·삭제 버튼용
   static const danger = Color(0xFFFF6B72);
   static const dangerSurface = Color(0xFFFFFBFB);
   static const dangerSoft = Color(0xFFFFEEEE);
   static const dangerBorder = Color(0xFFFFC5C8);
 }
 
+/// 앱 전체 테마 (색·글꼴·버튼 모양)
 abstract final class AppTheme {
   static ThemeData get light {
     final scheme = ColorScheme.fromSeed(

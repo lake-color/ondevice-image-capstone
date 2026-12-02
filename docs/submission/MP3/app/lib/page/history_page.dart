@@ -9,6 +9,8 @@ import 'notice_card.dart';
 
 const _trashAsset = 'assets/images/휴지통 아이콘.png';
 
+/// 분석 이력 화면
+/// 저장소가 바뀌면 다시 그림. 항목별 삭제, 최신 결과 공유
 class HistoryPage extends StatelessWidget {
   const HistoryPage({super.key, required this.historyStore});
 
@@ -71,7 +73,7 @@ class HistoryPage extends StatelessWidget {
     );
   }
 
-  /// The list area: load error, loading, empty, or the saved entries.
+  /// 목록 영역: 불러오기 실패 / 로딩 / 빈 이력 / 목록
   Widget _buildList(BuildContext context, List<AnalysisHistory> entries) {
     final loadError = historyStore.loadError;
     if (loadError != null) {
@@ -104,6 +106,7 @@ class HistoryPage extends StatelessWidget {
     );
   }
 
+  /// 삭제 확인 창 → 삭제. 저장 실패 시 스낵바
   Future<void> _confirmDelete(
     BuildContext context,
     AnalysisHistory entry,
@@ -146,6 +149,7 @@ class HistoryPage extends StatelessWidget {
   }
 }
 
+/// 이력 한 건 카드
 class _HistoryCard extends StatelessWidget {
   const _HistoryCard({required this.entry, required this.onDelete});
 
@@ -223,6 +227,7 @@ class _HistoryCard extends StatelessWidget {
     );
   }
 
+  // 오늘이면 '오늘 HH:mm', 아니면 'M월 d일 HH:mm'
   String _formatDate(DateTime date) {
     final now = DateTime.now();
     final time =
@@ -237,6 +242,7 @@ class _HistoryCard extends StatelessWidget {
   }
 }
 
+/// 이력이 없을 때 안내
 class _EmptyHistory extends StatelessWidget {
   const _EmptyHistory({required this.onStart});
 

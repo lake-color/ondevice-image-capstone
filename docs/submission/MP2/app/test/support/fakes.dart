@@ -7,8 +7,8 @@ import 'package:ondevice_image_capstone/service/image_input_service.dart';
 import 'package:ondevice_image_capstone/service/mobilenet_classifier.dart';
 import 'package:ondevice_image_capstone/service/ocr_analyzer.dart';
 
-// Test doubles implement the concrete classes directly: every Dart class is
-// also an interface, so the app needs no separate abstract types for this.
+// 가짜 객체는 실제 클래스를 바로 implements
+// (Dart 클래스는 모두 인터페이스라 별도 추상 타입 불필요)
 
 class FakeOcr implements MlKitOcrAnalyzer {
   FakeOcr({this.text = '인식된 글자', this.error, this.gate});
@@ -16,7 +16,7 @@ class FakeOcr implements MlKitOcrAnalyzer {
   final String text;
   final Object? error;
 
-  /// When set, recognition waits for this future (to hold the loading state).
+  /// 설정하면 이 future가 끝날 때까지 인식 대기 (로딩 상태 유지용)
   final Future<void>? gate;
   int calls = 0;
 
@@ -45,7 +45,7 @@ class FakeClassifier implements MobileNetClassifier {
   }
 }
 
-/// Stands in for the platform picker: returns [file] or throws [error].
+/// 사진 선택기 대역: [file] 반환 또는 [error] 던짐
 class FakePicker extends Fake implements ImagePicker {
   FakePicker({this.file, this.error});
 

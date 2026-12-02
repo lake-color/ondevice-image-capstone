@@ -1,4 +1,4 @@
-/// The analysis capabilities presented by the application.
+/// 분석 방식 (텍스트 / 사물)
 enum AnalysisMethod {
   ocr,
   imageClassification;
