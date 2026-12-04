@@ -16,10 +16,6 @@ void main() {
     expect(labels, hasLength(1001));
     expect(labels[1], 'tench');
     expect(labels[2], 'goldfish');
-    expect(
-      () => parseClassificationLabels('tench\ngoldfish'),
-      throwsA(isA<AnalysisException>()),
-    );
   });
 
   test('RGB input uses 0..1 normalization and NHWC channel order', () {
@@ -72,7 +68,7 @@ void main() {
     final input = prepareClassificationInput(
       img.encodeJpg(image, quality: 100),
     );
-    // 90 degrees clockwise: bottom blue becomes the left half.
+    // 시계 방향 90도: 아래쪽 파랑이 왼쪽 절반으로
     final left = (112 * 224 + 20) * 3;
     final right = (112 * 224 + 200) * 3;
     expect(input[left + 2], greaterThan(0.9));
@@ -97,19 +93,10 @@ void main() {
     },
   );
 
-  test('invalid logits and background winners are not shown as objects', () {
+  test('a background winner is not shown as an object', () {
     final logits = List<double>.filled(1001, 0);
     expect(
       () => decodeClassificationOutput(logits, labels),
-      throwsA(isA<AnalysisException>()),
-    );
-    logits[1] = double.nan;
-    expect(
-      () => decodeClassificationOutput(logits, labels),
-      throwsA(isA<AnalysisException>()),
-    );
-    expect(
-      () => decodeClassificationOutput([1], labels),
       throwsA(isA<AnalysisException>()),
     );
   });

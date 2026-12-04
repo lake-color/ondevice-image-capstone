@@ -47,7 +47,7 @@ void main() {
   });
 
   test('the model label and confidence are reported unchanged', () async {
-    // No label is translated or replaced, including the apple cultivar class.
+    // 라벨은 번역·변경 없이 그대로 (사과 품종 클래스 포함)
     for (final label in ['Granny Smith', 'pomegranate', 'Egyptian cat']) {
       final result =
           await AnalysisService(

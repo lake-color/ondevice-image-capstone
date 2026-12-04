@@ -4,6 +4,7 @@ import '../service/image_input_service.dart';
 import 'app_router.dart';
 import 'app_theme.dart';
 
+/// 앱 루트. 서비스·이력 저장소를 만들어 라우터에 연결
 class App extends StatefulWidget {
   const App({super.key});
 

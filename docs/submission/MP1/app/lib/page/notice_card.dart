@@ -2,9 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../app/app_theme.dart';
 
-/// Red-outlined card for a state that stops the normal flow, such as a denied
-/// permission. Every use shares this layout and differs only in wording and
-/// in what the buttons do.
+/// 흐름이 멈추는 상황용 빨간 안내 카드 (권한 거부, 인식 불가 등)
+/// 화면마다 문구와 버튼 동작만 다름
 class NoticeCard extends StatelessWidget {
   const NoticeCard({
     super.key,

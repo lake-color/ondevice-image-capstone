@@ -9,6 +9,8 @@ import 'notice_card.dart';
 
 const _trashAsset = 'assets/images/휴지통 아이콘.png';
 
+/// 분석 이력 화면
+/// 저장소가 바뀌면 다시 그림. 항목별 삭제, 최신 결과 공유
 class HistoryPage extends StatelessWidget {
   const HistoryPage({super.key, required this.historyStore});
 
@@ -40,37 +42,7 @@ class HistoryPage extends StatelessWidget {
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
                       const SizedBox(height: 24),
-                      Expanded(
-                        child: historyStore.loadError != null
-                            ? Center(
-                                child: Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Text(historyStore.loadError!),
-                                    TextButton(
-                                      onPressed: historyStore.load,
-                                      child: const Text('다시 시도'),
-                                    ),
-                                  ],
-                                ),
-                              )
-                            : !historyStore.isLoaded
-                            ? const Center(child: CircularProgressIndicator())
-                            : entries.isEmpty
-                            ? _EmptyHistory(
-                                onStart: () => Navigator.pop(context),
-                              )
-                            : ListView.separated(
-                                itemCount: entries.length,
-                                separatorBuilder: (_, _) =>
-                                    const SizedBox(height: 12),
-                                itemBuilder: (context, index) => _HistoryCard(
-                                  entry: entries[index],
-                                  onDelete: () =>
-                                      _confirmDelete(context, entries[index]),
-                                ),
-                              ),
-                      ),
+                      Expanded(child: _buildList(context, entries)),
                       const SizedBox(height: 18),
                       FilledButton(
                         onPressed: entries.isEmpty
@@ -101,6 +73,40 @@ class HistoryPage extends StatelessWidget {
     );
   }
 
+  /// 목록 영역: 불러오기 실패 / 로딩 / 빈 이력 / 목록
+  Widget _buildList(BuildContext context, List<AnalysisHistory> entries) {
+    final loadError = historyStore.loadError;
+    if (loadError != null) {
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(loadError),
+            TextButton(
+              onPressed: historyStore.load,
+              child: const Text('다시 시도'),
+            ),
+          ],
+        ),
+      );
+    }
+    if (!historyStore.isLoaded) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (entries.isEmpty) {
+      return _EmptyHistory(onStart: () => Navigator.pop(context));
+    }
+    return ListView.separated(
+      itemCount: entries.length,
+      separatorBuilder: (_, _) => const SizedBox(height: 12),
+      itemBuilder: (context, index) => _HistoryCard(
+        entry: entries[index],
+        onDelete: () => _confirmDelete(context, entries[index]),
+      ),
+    );
+  }
+
+  /// 삭제 확인 창 → 삭제. 저장 실패 시 스낵바
   Future<void> _confirmDelete(
     BuildContext context,
     AnalysisHistory entry,
@@ -143,6 +149,7 @@ class HistoryPage extends StatelessWidget {
   }
 }
 
+/// 이력 한 건 카드
 class _HistoryCard extends StatelessWidget {
   const _HistoryCard({required this.entry, required this.onDelete});
 
@@ -153,6 +160,12 @@ class _HistoryCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final result = entry.result;
     final confidence = result.confidence;
+    final seconds =
+        '${(result.duration.inMilliseconds / 1000).toStringAsFixed(2)}초';
+    final summary = confidence == null
+        ? seconds
+        : '신뢰도 ${(confidence * 100).toStringAsFixed(0)}% · $seconds';
+
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
       decoration: BoxDecoration(
@@ -180,8 +193,7 @@ class _HistoryCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  '${confidence == null ? '' : '신뢰도 ${(confidence * 100).toStringAsFixed(0)}% · '}'
-                  '${(result.duration.inMilliseconds / 1000).toStringAsFixed(2)}초',
+                  summary,
                   style: Theme.of(context).textTheme.bodySmall
                       ?.copyWith(fontSize: 10),
                 ),
@@ -215,6 +227,7 @@ class _HistoryCard extends StatelessWidget {
     );
   }
 
+  // 오늘이면 '오늘 HH:mm', 아니면 'M월 d일 HH:mm'
   String _formatDate(DateTime date) {
     final now = DateTime.now();
     final time =
@@ -229,6 +242,7 @@ class _HistoryCard extends StatelessWidget {
   }
 }
 
+/// 이력이 없을 때 안내
 class _EmptyHistory extends StatelessWidget {
   const _EmptyHistory({required this.onStart});
 

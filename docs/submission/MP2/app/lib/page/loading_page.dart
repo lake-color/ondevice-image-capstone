@@ -10,6 +10,8 @@ import 'notice_card.dart';
 const _analysisAsset = 'assets/images/분석 이미지.png';
 const _cancelAsset = 'assets/images/분석 취소 이미지.png';
 
+/// 분석 진행 화면
+/// 분석 → 결과 화면으로 교체. 실패하면 이 화면에서 안내
 class LoadingPage extends StatefulWidget {
   const LoadingPage({
     super.key,
@@ -34,6 +36,7 @@ class _LoadingPageState extends State<LoadingPage> {
     _runAnalysis();
   }
 
+  /// 분석 실행 후 결과 화면으로 이동
   Future<void> _runAnalysis() async {
     setState(() => _error = null);
     try {
@@ -60,29 +63,52 @@ class _LoadingPageState extends State<LoadingPage> {
             constraints: const BoxConstraints(maxWidth: 430),
             child: Padding(
               padding: const EdgeInsets.all(22),
-              child: _error == null
-                  ? _LoadingContent(onCancel: () => Navigator.pop(context))
-                  : NoticeCard(
-                      // A photo the model cannot read is a normal outcome,
-                      // not a fault, so it is worded as guidance.
-                      badge: _error is AnalysisException ? '인식 불가' : '분석 실패',
-                      title: '분석할 정보를 찾지 못했어요',
-                      message: switch (_error) {
-                        AnalysisException error => error.message,
-                        _ => '다른 사진을 선택하거나 분석 방식을 바꿔보세요.',
-                      },
-                      actionLabel: '다른 사진 분석',
-                      onAction: () => Navigator.pop(context),
-                      onClose: () => Navigator.pop(context),
-                    ),
+              child: _buildContent(context),
             ),
           ),
         ),
       ),
     );
   }
+
+  /// 상태별 화면: 분석 중 / 분석 실패
+  Widget _buildContent(BuildContext context) {
+    void goBack() => Navigator.pop(context);
+
+    switch (_error) {
+      case null:
+        return _LoadingContent(onCancel: goBack);
+
+      // 못 읽는 사진은 오류가 아니라 정상 결과라 안내 문구로 표시
+      case AnalysisException(:final message):
+        return _failureCard(badge: '인식 불가', message: message, onClose: goBack);
+
+      default:
+        return _failureCard(
+          badge: '분석 실패',
+          message: '다른 사진을 선택하거나 분석 방식을 바꿔보세요.',
+          onClose: goBack,
+        );
+    }
+  }
+
+  Widget _failureCard({
+    required String badge,
+    required String message,
+    required VoidCallback onClose,
+  }) {
+    return NoticeCard(
+      badge: badge,
+      title: '분석할 정보를 찾지 못했어요',
+      message: message,
+      actionLabel: '다른 사진 분석',
+      onAction: onClose,
+      onClose: onClose,
+    );
+  }
 }
 
+/// 분석 중 화면 (취소 버튼 포함)
 class _LoadingContent extends StatelessWidget {
   const _LoadingContent({required this.onCancel});
 

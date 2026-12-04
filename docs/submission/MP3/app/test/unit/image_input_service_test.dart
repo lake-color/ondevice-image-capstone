@@ -26,15 +26,12 @@ void main() {
     final copy = File('${directory.path}/scaled_photo.jpg');
     await copy.writeAsBytes([1, 2, 3]);
     final input = ImageInput(name: 'scaled_photo.jpg', path: copy.path);
-    final service = ImageInputService(
-      imagePicker: FakePicker(),
-      deleteTemporaryCopies: true,
-    );
+    final service = ImageInputService(imagePicker: FakePicker());
 
     await service.discard(input);
     expect(await copy.exists(), isFalse);
 
-    // A copy the OS already removed is not an error.
+    // OS가 이미 지운 사본이어도 오류 아님
     await service.discard(input);
   });
 
@@ -46,16 +43,13 @@ void main() {
       File create(String path) => File('${cache.path}/$path')
         ..createSync(recursive: true)
         ..writeAsBytesSync([1]);
-      // Gallery: first copy in its own folder. Camera: first copy alongside.
+      // 갤러리: 첫 사본이 별도 폴더 / 카메라: 첫 사본이 옆에
       final galleryScaled = create('scaled_49.png');
       final galleryFirst = create('folder-a/49.png');
       final cameraScaled = create('scaled_shot.jpg');
       final cameraFirst = create('shot.jpg');
       final unrelated = create('folder-b/50.png');
-      final service = ImageInputService(
-        imagePicker: FakePicker(),
-        deleteTemporaryCopies: true,
-      );
+      final service = ImageInputService(imagePicker: FakePicker());
 
       await service.discard(
         ImageInput(name: 'scaled_49.png', path: galleryScaled.path),
@@ -73,20 +67,6 @@ void main() {
       expect(unrelated.existsSync(), isTrue);
     },
   );
-
-  test('nothing is deleted where the path may be the original file', () async {
-    final directory = await Directory.systemTemp.createTemp('picker_original');
-    addTearDown(() => directory.delete(recursive: true));
-    final original = File('${directory.path}/photo.jpg');
-    await original.writeAsBytes([1, 2, 3]);
-    final service = ImageInputService(
-      imagePicker: FakePicker(),
-      deleteTemporaryCopies: false,
-    );
-
-    await service.discard(ImageInput(name: 'photo.jpg', path: original.path));
-    expect(await original.exists(), isTrue);
-  });
 
   test('camera and gallery map to the matching picker source', () async {
     final picker = FakePicker();

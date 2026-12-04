@@ -1,4 +1,4 @@
-// Read-only inspection of the bundled model using Google's FlatBuffer schemas.
+// 내장 모델 읽기 전용 검사 (Google FlatBuffer 스키마 사용)
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';

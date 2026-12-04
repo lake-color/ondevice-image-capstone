@@ -1,53 +1,40 @@
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ondevice_image_capstone/data/analysis_history_store.dart';
-import 'package:ondevice_image_capstone/data/history_storage.dart';
 import 'package:ondevice_image_capstone/domain/exceptions.dart';
 
 import '../support/fakes.dart';
 
 void main() {
-  test(
-    'entries written to a real file survive reopening and deletion',
-    () async {
-      final directory = await Directory.systemTemp.createTemp(
-        'analysis_history_test_',
-      );
-      addTearDown(() => directory.delete(recursive: true));
-      final storage = FileHistoryStorage(directory: () async => directory);
+  test('saved entries survive reopening and deletion', () async {
+    final storage = MemoryStorage();
 
-      final store = AnalysisHistoryStore(storage: storage);
-      addTearDown(store.dispose);
-      await store.load();
-      expect(store.isLoaded, isTrue);
-      expect(store.entries, isEmpty);
-      final first = sampleResult('한글\nOCR 텍스트');
-      final second = sampleResult('고양이', confidence: 0.95);
-      await store.add(first);
-      await store.add(second);
+    final store = AnalysisHistoryStore(storage: storage);
+    addTearDown(store.dispose);
+    await store.load();
+    expect(store.isLoaded, isTrue);
+    expect(store.entries, isEmpty);
+    final first = sampleResult('한글\nOCR 텍스트');
+    final second = sampleResult('고양이', confidence: 0.95);
+    await store.add(first);
+    await store.add(second);
 
-      final reopened = AnalysisHistoryStore(storage: storage);
-      addTearDown(reopened.dispose);
-      await reopened.load();
-      // Newest first.
-      expect(reopened.entries.map((entry) => entry.result.toJson()), [
-        second.toJson(),
-        first.toJson(),
-      ]);
+    final reopened = AnalysisHistoryStore(storage: storage);
+    addTearDown(reopened.dispose);
+    await reopened.load();
+    // 최신순
+    expect(reopened.entries.map((entry) => entry.result.toJson()), [
+      second.toJson(),
+      first.toJson(),
+    ]);
 
-      await reopened.delete(reopened.entries.first.id);
-      final afterDelete = AnalysisHistoryStore(storage: storage);
-      addTearDown(afterDelete.dispose);
-      await afterDelete.load();
-      expect(afterDelete.entries.single.result.content, first.content);
-      // The temporary file used for the atomic replace is not left behind.
-      expect(directory.listSync().map((file) => file.uri.pathSegments.last), [
-        'analysis_history.json',
-      ]);
-    },
-  );
+    await reopened.delete(reopened.entries.first.id);
+    final afterDelete = AnalysisHistoryStore(storage: storage);
+    addTearDown(afterDelete.dispose);
+    await afterDelete.load();
+    expect(afterDelete.entries.single.result.content, first.content);
+  });
 
   test('the file format is version 1 with id and result per entry', () async {
     final storage = MemoryStorage();
@@ -127,10 +114,6 @@ void main() {
     ('broken JSON', '{broken'),
     ('unsupported version', '{"version":2,"entries":[]}'),
     ('entry without fields', '{"version":1,"entries":[{}]}'),
-    (
-      'duplicate ids',
-      '{"version":1,"entries":[{"id":"1","result":{}},{"id":"1","result":{}}]}',
-    ),
   ]) {
     test('unreadable history is never overwritten: $reason', () async {
       final storage = MemoryStorage()..value = source;

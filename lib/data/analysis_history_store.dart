@@ -7,6 +7,10 @@ import '../domain/analysis_result.dart';
 import '../domain/exceptions.dart';
 import 'history_storage.dart';
 
+/// 분석 이력 관리
+/// - 파일에서 불러오기 / 추가 / 삭제
+/// - 바뀌면 화면에 알림 (ChangeNotifier)
+/// - 불러오기에 실패하면 기존 파일을 덮어쓰지 않음
 class AnalysisHistoryStore extends ChangeNotifier {
   AnalysisHistoryStore({FileHistoryStorage? storage})
     : _storage = storage ?? FileHistoryStorage();
@@ -15,14 +19,13 @@ class AnalysisHistoryStore extends ChangeNotifier {
   List<AnalysisHistory> _entries = [];
   Future<void> _pending = Future.value();
   bool _loaded = false;
-  bool _disposed = false;
   String? _loadError;
 
   List<AnalysisHistory> get entries => List.unmodifiable(_entries);
   bool get isLoaded => _loaded;
   String? get loadError => _loadError;
 
-  // Serialize operations so a slower write cannot restore stale data.
+  // 작업을 순서대로 실행 (늦게 끝난 쓰기가 최신 데이터를 덮지 않도록)
   Future<void> _enqueue(Future<void> Function() operation) {
     final task = _pending.then((_) => operation());
     _pending = task.then<void>((_) {}, onError: (Object _, StackTrace _) {});
@@ -31,6 +34,7 @@ class AnalysisHistoryStore extends ChangeNotifier {
 
   Future<void> load() => _enqueue(_load);
 
+  /// 이력 파일 읽기. 이미 불러왔으면 생략, 실패하면 loadError만 설정
   Future<void> _load() async {
     if (_loaded) return;
     _loadError = null;
@@ -42,14 +46,11 @@ class AnalysisHistoryStore extends ChangeNotifier {
         if (document['version'] != 1) {
           throw const FormatException('Unsupported history version');
         }
-        final ids = <String>{};
         for (final item in document['entries'] as List<dynamic>) {
           final json = item as Map<String, dynamic>;
-          final id = json['id'] as String;
-          if (!ids.add(id)) throw const FormatException('Duplicate history ID');
           entries.add(
             AnalysisHistory(
-              id: id,
+              id: json['id'] as String,
               result: AnalysisResult.fromJson(
                 json['result'] as Map<String, dynamic>,
               ),
@@ -60,12 +61,14 @@ class AnalysisHistoryStore extends ChangeNotifier {
       _entries = entries;
       _loaded = true;
     } catch (_) {
-      // Preserve unreadable files instead of overwriting with empty history.
+      // 읽지 못한 파일은 빈 이력으로 덮어쓰지 않고 그대로 보존
       _loadError = '저장된 이력을 불러오지 못했어요. 다시 시도해 주세요.';
     }
-    _notify();
+    notifyListeners();
   }
 
+  /// 추가·삭제 공통 처리
+  /// 불러오기 → 목록 변경 → 파일 저장 → 저장 성공 시에만 메모리 반영
   Future<void> _change(
     List<AnalysisHistory> Function(List<AnalysisHistory>) transform,
   ) => _enqueue(() async {
@@ -88,9 +91,10 @@ class AnalysisHistoryStore extends ChangeNotifier {
       );
     }
     _entries = next;
-    _notify();
+    notifyListeners();
   });
 
+  /// 새 결과를 맨 앞에 추가. ID는 생성 시각 기준 (겹치면 -1, -2 …)
   Future<void> add(AnalysisResult result) => _change((entries) {
     final base = result.createdAt.microsecondsSinceEpoch.toString();
     var id = base;
@@ -101,18 +105,9 @@ class AnalysisHistoryStore extends ChangeNotifier {
     return [AnalysisHistory(id: id, result: result), ...entries];
   });
 
+  /// ID로 이력 삭제
   Future<void> delete(String id) => _change((entries) {
     entries.removeWhere((entry) => entry.id == id);
     return entries;
   });
-
-  void _notify() {
-    if (!_disposed) notifyListeners();
-  }
-
-  @override
-  void dispose() {
-    _disposed = true;
-    super.dispose();
-  }
 }

@@ -12,13 +12,12 @@ import 'package:ondevice_image_capstone/service/mobilenet_classifier.dart';
 import 'package:ondevice_image_capstone/service/ocr_analyzer.dart';
 import 'package:path_provider/path_provider.dart';
 
-// Measures the same duration the result page shows: the time spent inside
-// AnalysisService.analyze. Fixtures are drawn on the device, so the run needs
-// no network and no photo.
+// 결과 화면에 표시되는 것과 같은 시간(AnalysisService.analyze 내부) 측정
+// 테스트 이미지는 기기에서 직접 그려서 네트워크·사진 불필요
 
 const runs = 10;
 
-/// Draws [text] on a white 1200x800 canvas and saves it as a PNG.
+/// 흰 1200x800 캔버스에 [text]를 그려 PNG로 저장
 Future<ImageInput> drawFixture(String name, String text) async {
   final recorder = ui.PictureRecorder();
   final canvas = Canvas(recorder);
